@@ -35,8 +35,9 @@ From now on you can turn the internet off: everything is on your PC.
 ## Make it yours
 - **Name, voice, AI model:** open `settings.json` in Notepad. Voices: `bm_george`, `bm_lewis` (British male),
   `bf_emma` (British female), `am_michael` (American male), `af_heart` (American female) and more in the Kokoro list.
-- **Add your own command:** open `tools.py`, copy one of the small functions, change it, and add it to `TOOLS` at the
-  bottom. The AI reads the function's description to know when to use it.
+- **Add your own job:** right-click `tools.py` → Open with → Notepad, copy one of the small functions, give it a new name
+  and description, and change what it does. JARVIS picks it up the next time it starts; the AI reads the description
+  to know when to use it.
 
 ## Is it really local?
 Turn the Wi-Fi on, open **Resource Monitor → Network**, tick `ollama.exe` and `python.exe`, and talk to JARVIS: their

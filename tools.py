@@ -1,6 +1,7 @@
 """The only things JARVIS is allowed to do. The AI model can ask for one of these; this code does the work.
 There is no tool to delete files, type passwords, or run commands, so the model can't ask for that.
-To add your own command: write a small function with a docstring, then add it to TOOLS at the bottom."""
+To add your own job: copy one of the functions below, give it a new name and description, and change what it does.
+JARVIS picks up every function in this file by itself the next time it starts."""
 import os
 import subprocess
 import threading
@@ -92,5 +93,7 @@ def find_file(name: str) -> str:
     return _did(f"no file matching '{name}'")
 
 
-TOOLS = [open_app, write_note, set_timer, find_file]
+import inspect  # noqa: E402
+# every function written in this file (names not starting with _) is a job JARVIS may ask for
+TOOLS = [f for n, f in list(globals().items()) if inspect.isfunction(f) and f.__module__ == __name__ and not n.startswith('_')]
 BY_NAME = {f.__name__: f for f in TOOLS}
