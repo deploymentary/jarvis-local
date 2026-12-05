@@ -45,6 +45,9 @@ def voice():
     if _kokoro is None:
         from kokoro_onnx import Kokoro
         _kokoro = Kokoro(str(HERE / "models" / "kokoro-v1.0.onnx"), str(HERE / "models" / "voices-v1.0.bin"))
+        if SETTINGS["voice"] not in _kokoro.get_voices():
+            print(f"Voice '{SETTINGS['voice']}' not found, using bm_george. Voices: {', '.join(sorted(_kokoro.get_voices()))}")
+            SETTINGS["voice"] = "bm_george"
     return _kokoro
 
 

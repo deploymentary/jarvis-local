@@ -12,7 +12,7 @@ DRY_RUN = False      # tests set this to True: tools report what they would do i
 LOG = []             # every tool call, for the tests
 on_timer_done = None  # jarvis.py sets this so a finished timer is spoken out loud
 
-# Apps JARVIS may open (name it hears -> program). Add your own here.
+# Apps JARVIS may open (name it hears -> program). Add your own here, for example:  "word": "winword.exe",
 APPS = {
     "notepad": "notepad.exe",
     "calculator": "calc.exe",
@@ -38,7 +38,7 @@ def open_app(name: str) -> str:
     if not exe:
         return f"I'm not allowed to open {name}. I can open: {', '.join(sorted(set(APPS)))}."
     if not DRY_RUN:
-        subprocess.Popen([exe])
+        os.startfile(exe)  # Windows finds installed apps like winword.exe by name
     return _did(f"opened {name}")
 
 
