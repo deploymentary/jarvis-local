@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the Windows console can't print every character
 SETTINGS = json.loads((HERE / "settings.json").read_text(encoding="utf-8"))
 RATE = 16000          # microphone samples per second
 CHUNK = 1280          # 80 ms of audio, what the wake word model wants
@@ -70,12 +71,18 @@ def think(text: str, history: list) -> str:
         msg = reply.message
         history.append(msg)
         if not msg.tool_calls:
-            return (msg.content or "").strip()
+            return clean(msg.content or "")
         for call in msg.tool_calls:
             fn = tools.BY_NAME.get(call.function.name)
             result = fn(**call.function.arguments) if fn else f"No tool called {call.function.name}."
             history.append({"role": "tool", "content": str(result), "tool_name": call.function.name})
     return "Done."
+
+
+def clean(text: str) -> str:
+    """Drop emojis and markdown symbols the voice shouldn't read out."""
+    text = re.sub(r"[^\w\s.,!?;:'\"()%&/+-]", "", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def sentences(text: str):
