@@ -23,8 +23,17 @@ SYSTEM = (
     f"You are {SETTINGS['name']}, a friendly voice assistant running on the user's own Windows PC, fully offline. "
     "Reply in one or two short spoken sentences: no markdown, no lists, no emojis. "
     "When the user asks you to do something on the PC, use a tool. If no tool fits, say so politely. "
-    "After a tool runs, confirm what you did in a few words."
+    "After a tool runs, confirm what you did in a few words. "
+    "Only offer what your tools can do; never claim other abilities."
 )
+
+
+def system_prompt() -> str:
+    """The instructions, plus an accurate list of the jobs in tools.py (so JARVIS describes itself truthfully)."""
+    import tools
+    jobs = "; ".join(f"{f.__name__}: {(f.__doc__ or '').strip().splitlines()[0]}" for f in tools.TOOLS)
+    apps = ", ".join(sorted(set(tools.APPS)))
+    return SYSTEM + f" Your jobs: {jobs}. Apps you can open: {apps}."
 
 _whisper = _kokoro = _wake = None
 
@@ -59,7 +68,7 @@ def heard_wake_word(chunk: np.ndarray) -> bool:
 
 def transcribe(audio: np.ndarray) -> str:
     whisper, _ = ears()
-    segments, _ = whisper.transcribe(audio.astype(np.float32) / 32768.0, language="en", beam_size=1)
+    segments, _ = whisper.transcribe(audio.astype(np.float32) / 32768.0, language="en", beam_size=1, vad_filter=True)
     return " ".join(s.text.strip() for s in segments).strip()
 
 
@@ -69,7 +78,7 @@ def think(text: str, history: list) -> str:
     import tools
     history.append({"role": "user", "content": text})
     for _ in range(3):  # at most a few tool rounds
-        reply = ollama.chat(model=SETTINGS["model"], messages=[{"role": "system", "content": SYSTEM}] + history,
+        reply = ollama.chat(model=SETTINGS["model"], messages=[{"role": "system", "content": system_prompt()}] + history,
                             tools=tools.TOOLS, think=False, keep_alive="30m",
                             options={"num_gpu": 0} if SETTINGS.get("cpu_only") else None)
         msg = reply.message
@@ -130,18 +139,21 @@ def record_command(mic: "queue.Queue", room: float) -> np.ndarray:
     """Keep everything said right after the wake word. Waits up to 5 s for you to start talking,
     then stops after about a second of quiet (at most 12 seconds)."""
     loud = max(room * 4, 400)
-    chunks, quiet, started = [], 0, False
+    chunks, quiet, started, spoken = [], 0, False, 0
     while len(chunks) < int(12 * RATE / CHUNK):
         chunk = mic.get()
         chunks.append(chunk)
         if level(chunk) >= loud:
             started, quiet = True, 0
+            spoken += 1
         elif started:
             quiet += 1
             if quiet > 11:  # ~0.9 s of quiet after speech
                 break
         elif len(chunks) > int(5 * RATE / CHUNK):  # nobody spoke
             return np.zeros(0, dtype=np.int16)
+    if spoken < 6:  # less than ~0.5 s of speech (e.g. just the end of "Hey Jarvis"): not a request
+        return np.zeros(0, dtype=np.int16)
     return np.concatenate(chunks)
 
 
