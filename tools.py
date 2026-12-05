@@ -28,7 +28,8 @@ def _did(action: str) -> str:
 
 
 def open_app(name: str) -> str:
-    """Open an app on this PC, for example notepad, calculator, paint or file explorer.
+    """Open an app on this PC, for example calculator, paint or file explorer.
+    To write something (a list, a note) use write_note instead: it opens Notepad with the text in it.
 
     Args:
         name: the app's name, for example "calculator"
@@ -42,7 +43,8 @@ def open_app(name: str) -> str:
 
 
 def write_note(title: str, text: str) -> str:
-    """Write a note, such as a shopping list, into a text file and open it in Notepad.
+    """Write text into Notepad: a shopping list, a note, a to-do list. Opens Notepad with the text already in it.
+    Use this whenever the user asks to write, note down or make a list, even if they also say "open Notepad".
 
     Args:
         title: a short file name for the note, for example "shopping list"
