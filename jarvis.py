@@ -112,17 +112,33 @@ def say(text: str, mic: "queue.Queue | None" = None) -> bool:
     return True
 
 
-def record_command(mic: "queue.Queue") -> np.ndarray:
-    """Record until the user stops talking (about a second of quiet), at most 10 seconds."""
-    chunks, quiet, floor = [], 0, None
-    while len(chunks) < int(10 * RATE / CHUNK):
+def level(chunk: np.ndarray) -> float:
+    return float(np.sqrt(np.mean(chunk.astype(np.float32) ** 2)))
+
+
+def beep():
+    """A short soft tone that says 'I'm listening' without talking over you."""
+    import sounddevice as sd
+    t = np.arange(int(0.12 * 24000)) / 24000
+    sd.play((0.15 * np.sin(2 * np.pi * 880 * t) * np.hanning(t.size)).astype(np.float32), 24000)
+
+
+def record_command(mic: "queue.Queue", room: float) -> np.ndarray:
+    """Keep everything said right after the wake word. Waits up to 5 s for you to start talking,
+    then stops after about a second of quiet (at most 12 seconds)."""
+    loud = max(room * 4, 400)
+    chunks, quiet, started = [], 0, False
+    while len(chunks) < int(12 * RATE / CHUNK):
         chunk = mic.get()
         chunks.append(chunk)
-        level = np.sqrt(np.mean(chunk.astype(np.float32) ** 2))
-        floor = level if floor is None else min(floor * 1.01, level) if level < floor * 3 else floor
-        quiet = quiet + 1 if level < max(floor * 3, 300) else 0
-        if quiet > 12 and len(chunks) > 8:  # ~1 s of quiet after at least ~0.6 s
-            break
+        if level(chunk) >= loud:
+            started, quiet = True, 0
+        elif started:
+            quiet += 1
+            if quiet > 11:  # ~0.9 s of quiet after speech
+                break
+        elif len(chunks) > int(5 * RATE / CHUNK):  # nobody spoke
+            return np.zeros(0, dtype=np.int16)
     return np.concatenate(chunks)
 
 
@@ -135,17 +151,19 @@ def main():
     ears(); voice()
     think("Say hello in five words.", [])  # loads the AI model into the graphics card now, not on the first question
     history: list = []
+    room = 300.0  # how loud the room is when nobody talks (learned while listening)
     with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK,
                         callback=lambda data, *_: mic.put(data[:, 0].copy())):
         print("Listening for 'Hey Jarvis'... (Ctrl+C to quit)")  # the wake word stays "Hey Jarvis" whatever the name
         while True:
-            if not heard_wake_word(mic.get()):
+            chunk = mic.get()
+            room = 0.98 * room + 0.02 * min(level(chunk), room * 2)
+            if not heard_wake_word(chunk):
                 continue
             while True:  # one conversation turn; loops again if the user cuts the answer off
-                say("Yes?", None)
-                with mic.mutex:
-                    mic.queue.clear()
-                text = transcribe(record_command(mic))
+                beep()
+                audio = record_command(mic, room)  # nothing is thrown away: "Hey Jarvis, open Notepad..." in one breath works
+                text = transcribe(audio) if audio.size else ""
                 if not text:
                     break
                 print(f"You: {text}")
@@ -157,6 +175,8 @@ def main():
                 print("(cut off)")
             _, wake = ears()
             wake.reset()
+            with mic.mutex:  # drop what the mic heard while JARVIS was talking
+                mic.queue.clear()
 
 
 if __name__ == "__main__":
