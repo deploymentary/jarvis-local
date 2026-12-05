@@ -3,7 +3,8 @@
   brain = a local AI model in Ollama (decides what to say, or which tool to use)
   hands = tools.py (the only actions it's allowed to do)
   voice = Kokoro (text -> speech)
-Nothing is sent to the internet. Say "Hey Jarvis" while it's talking to cut it off."""
+Nothing is sent to the internet. Say "Hey Jarvis" while it's talking to cut it off.
+The "name" in settings.json is what it calls itself; the wake word stays "Hey Jarvis" (a ready-made detector)."""
 import json
 import queue
 import re
@@ -136,7 +137,7 @@ def main():
     history: list = []
     with sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=CHUNK,
                         callback=lambda data, *_: mic.put(data[:, 0].copy())):
-        print(f"Listening for 'Hey {SETTINGS['name']}'... (Ctrl+C to quit)")
+        print("Listening for 'Hey Jarvis'... (Ctrl+C to quit)")  # the wake word stays "Hey Jarvis" whatever the name
         while True:
             if not heard_wake_word(mic.get()):
                 continue

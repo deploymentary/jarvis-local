@@ -18,8 +18,9 @@ Notepad, set a timer, find a file. No internet after setup, no API key, no accou
 
 ## Install (once, about 10 minutes)
 1. Install **Ollama** from [ollama.com](https://ollama.com).
-2. Install **Python** from [python.org](https://www.python.org/downloads/) (the big Download button). Any version is fine:
-   setup gets Python 3.12 for JARVIS by itself.
+2. Install **Python** from [python.org](https://www.python.org/downloads/) (the big Download button, the Python install
+   manager). Setup then gets Python 3.12 for JARVIS by itself (the newest Python doesn't work with the voice part yet).
+   If you have an older Python without `py install`, setup tells you to install Python 3.12 instead.
 3. Download this project: green **Code** button → **Download ZIP**, then right-click the ZIP → **Extract All**.
 4. Open the extracted folder and double-click **`setup.bat`**.
 
@@ -33,7 +34,8 @@ From now on you can turn the internet off: everything is on your PC.
 - While it's talking, say **"Hey Jarvis"** again to cut it off.
 
 ## Make it yours
-- **Name, voice, AI model:** open `settings.json` in Notepad. Voices: `bm_george`, `bm_lewis` (British male),
+- **Voice, name, AI model:** right-click `settings.json` → Open with → Notepad, change a value, save, and restart JARVIS.
+  (The name is what it calls itself; you still wake it with "Hey Jarvis".) Voices: `bm_george`, `bm_lewis` (British male),
   `bf_emma` (British female), `am_michael` (American male), `af_heart` (American female) and more in the Kokoro list.
 - **Add your own job:** right-click `tools.py` → Open with → Notepad, copy one of the small functions, give it a new name
   and description, and change what it does. JARVIS picks it up the next time it starts; the AI reads the description
