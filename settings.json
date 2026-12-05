@@ -1,0 +1,9 @@
+{
+  "name": "Jarvis",
+  "wake_word": "hey_jarvis",
+  "model": "qwen3.5:4b",
+  "voice": "bm_george",
+  "voice_speed": 1.05,
+  "speech_to_text_model": "base.en",
+  "notes_folder": "Documents/Jarvis Notes"
+}
