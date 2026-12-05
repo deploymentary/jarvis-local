@@ -164,6 +164,7 @@ def main():
             if not heard_wake_word(chunk):
                 continue
             while True:  # one conversation turn; loops again if the user cuts the answer off
+                ears()[1].reset()  # forget the wake word just heard, or JARVIS would cut itself off when it starts talking
                 beep()
                 audio = record_command(mic, room)  # nothing is thrown away: "Hey Jarvis, open Notepad..." in one breath works
                 text = transcribe(audio) if audio.size else ""
